@@ -24,7 +24,6 @@ def analyze_code(code, optimization_type, language="Python"):
     
     STEP 1: LANGUAGE VALIDATION (CRITICAL)
     You are analyzing code that is claimed to be: **{language}**.
-    - Check the syntax.
     - If the code is clearly in a different language (e.g., Java syntax with 'public static void' but user selected Python), STOP.
     - Return {{ "error": "Language Mismatch: You pasted [Actual Language] code but selected {language}." }}
 
@@ -35,6 +34,11 @@ def analyze_code(code, optimization_type, language="Python"):
     1. Identify specific blocks of code to refactor.
     2. Create a JSON plan with a list of "operations".
     3. CRITICAL: For "target_code", copy the text EXACTLY from the input (preserve spaces/comments) so my script can find it.
+    
+    SCORING RULES (CRITICAL):
+    - Rate the ORIGINAL code strictly (e.g., if O(n^2), give 30-50).
+    - Rate the REFACTORED code generously (e.g., if O(n), give 90-100).
+    - The "refactored" score MUST be higher than "original".
 
     Return JSON with:
     - "operations": List of objects {{ "type": "replace_block", "target_code": "...", "optimized_code": "..." }}

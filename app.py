@@ -2,8 +2,6 @@ import streamlit as st
 from auditor import analyze_code
 from engine import RefactorEngine
 
-# Note: We removed 'tester' import as requested
-
 st.set_page_config(page_title="Refactor Engine AI", layout="wide")
 
 st.title("🛡️ Hybrid Refactoring Engine")
@@ -19,23 +17,29 @@ with st.sidebar:
     )
     st.info("The Unit Testing module has been disabled for this demo.")
 
-# --- 2. INPUT ---
+# --- 2. LAYOUT SETUP (Side-by-Side) ---
+# We define the columns FIRST so we can put content in them later
 col1, col2 = st.columns([1, 1])
+
+# LEFT COLUMN: Input
 with col1:
     st.subheader("📝 Source Code")
-    code_input = st.text_area("Paste your code here:", height=400)
+    code_input = st.text_area("Paste your code here:", height=500, key="source_code")
 
-# --- 3. EXECUTION ---
-# Place button in the main area
-if st.button("🚀 Analyze & Refactor Code", type="primary", use_container_width=True):
+# BUTTON (Full Width)
+analyze_click = st.button("🚀 Analyze & Refactor Code", type="primary", use_container_width=True)
+
+# --- 3. EXECUTION LOGIC ---
+if analyze_click:
     if not code_input:
         st.warning("Please paste some code first.")
     else:
         # STEP A: AI PLANNER
         with st.spinner("🧠 AI Architect is analyzing code structure..."):
             plan = analyze_code(code_input, opt_type, language)
+            
+            # Error Handling
             if "error" in plan:
-                # Check if it's our specific language error to show a helpful tip
                 if "Language Mismatch" in plan['error']:
                     st.error("🚨 " + plan['error'])
                     st.info(f"👉 **Tip:** Go to the Sidebar and switch the language to match your code.")
@@ -48,28 +52,32 @@ if st.button("🚀 Analyze & Refactor Code", type="primary", use_container_width
             engine = RefactorEngine(code_input)
             new_code, logs = engine.apply_updates(plan)
 
-        # --- DASHBOARD UI ---
-        
-        # 1. SCORES
+        # --- DISPLAY RESULTS ---
+
+        # 1. SCORES & METRICS (Displayed Below the Columns)
         st.divider()
         st.subheader("📊 Efficiency Analysis")
         
-        scores = plan.get("scores", {"original": 0, "refactored": 0})
-        s1, s2, s3 = st.columns(3)
+        # Safe Score Extraction
+        raw_scores = plan.get("scores", {})
+        if not isinstance(raw_scores, dict): raw_scores = {}
         
-        # Calculate improvement
-        orig_score = scores.get('original', 0)
-        new_score = scores.get('refactored', 0)
-        delta = new_score - orig_score
+        try:
+            orig = int(raw_scores.get('original', 0))
+            new = int(raw_scores.get('refactored', 0))
+        except:
+            orig, new = 0, 0
         
-        s1.metric("Original Score", f"{orig_score}/100", delta=None)
-        s2.metric("Refactored Score", f"{new_score}/100", delta=f"+{delta} improvement")
-        
-        # 2. EXPLANATION
-        with s3:
-            st.info(f"**Architect's Notes:**\n\n{plan.get('explanation', 'No details provided.')}")
+        delta_val = new - orig
 
-        # 3. CODE COMPARISON
+        # Metrics Layout
+        m_col1, m_col2, m_col3 = st.columns([1, 1, 2])
+        m_col1.metric("Original Score", f"{orig}/100")
+        m_col2.metric("Refactored Score", f"{new}/100", delta=delta_val)
+        m_col3.info(f"**Architect's Notes:**\n\n{plan.get('explanation', 'No notes provided.')}")
+
+        # 2. REFACTORED CODE (TARGETING THE RIGHT COLUMN)
+        # This is the fix: We go back to 'col2' to display the output
         with col2:
             st.subheader("✨ Refactored Code")
             st.code(new_code, language=language.lower())
